@@ -44,6 +44,24 @@ services:
       - SUPERUSER_NAME=qa
       - SUPERUSER_EMAIL=qa@example.com
       - SUPERUSER_PASSWORD=${QA_PASSWORD:?Set QA_PASSWORD on the test target}
+      # The viewer account's password, read inside this container by the postdeploy hook below.
+      - VIEWER_PASSWORD=${VIEWER_PASSWORD:?Set VIEWER_PASSWORD on the test target}
+    labels:
+      # A second, restricted account (username viewer): no superuser, no groups, no object permissions. NetBox's
+      # login asks only that the account be active, so it can sign in; beyond that it holds only NetBox's
+      # DEFAULT_PERMISSIONS, which let every user manage their own bookmarks, notifications and subscriptions. qlane runs
+      # this inside this container once the stack is healthy (migrations done). Idempotent: a rerun leaves one
+      # viewer with the same flags. The password is read from this container's environment, so the label holds
+      # no `$` and prints nothing of it.
+      ai.qlane.postdeploy: >-
+        /opt/netbox/venv/bin/python /opt/netbox/netbox/manage.py shell -c "import os;
+        from users.models import User;
+        u, created = User.objects.get_or_create(username='viewer');
+        u.is_superuser = False;
+        u.is_active = True;
+        u.set_password(os.environ['VIEWER_PASSWORD']);
+        u.save();
+        print('viewer account', 'created' if created else 'already present')"
     healthcheck:
       test: /opt/netbox/health.sh
       start_period: 180s
