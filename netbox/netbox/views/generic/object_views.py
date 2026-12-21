@@ -628,9 +628,6 @@ class ComponentCreateView(GetReturnURLMixin, BaseObjectView):
                             new_obj = new_objs[-1]
                             redirect_url = request.path
                             params = prepare_cloned_fields(new_obj)
-                            for field_name in self.parent_fields:
-                                if (parent_id := getattr(new_obj, f'{field_name}_id', None)) is not None:
-                                    params[field_name] = parent_id
                             if 'return_url' in request.GET:
                                 params['return_url'] = request.GET.get('return_url')
                             if params:
